@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AzBank (lab)</title>
+  <style>
+    :root { --b:#0b5; --ink:#123; }
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; color: var(--ink); }
+    h1 { color: var(--b); }
+    section { border: 1px solid #e3e3e3; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
+    input, button { font: inherit; padding: .4rem .5rem; margin: .2rem 0; }
+    button { background: var(--b); color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+    label { display: block; font-size: .85rem; color: #555; margin-top: .4rem; }
+    pre { background: #f6f8fa; padding: .75rem; border-radius: 6px; overflow:auto; }
+    .hidden { display: none; }
+    .banner { background: #fff6e6; border: 1px solid #ffd27a; padding: .5rem .75rem; border-radius: 6px; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>🏦 AzBank <small style="color:#999">lab</small></h1>
+  <p class="banner">⚠️ Intentionally vulnerable demo application. Fake data only. Do not deploy publicly.</p>
+
+  <section id="auth">
+    <h2>Sign in</h2>
+    <label>Username</label><input id="u" value="aysel">
+    <label>Password</label><input id="p" type="password" value="aysel123">
+    <div>
+      <button onclick="login()">Login</button>
+      <button onclick="register()" style="background:#789">Register</button>
+    </div>
+    <pre id="authout" class="hidden"></pre>
+  </section>
+
+  <div id="app" class="hidden">
+    <section>
+      <h2>My accounts</h2>
+      <button onclick="loadAccounts()">Refresh</button>
+      <pre id="accounts"></pre>
+    </section>
+
+    <section>
+      <h2>Transfer</h2>
+      <label>From account id</label><input id="from">
+      <label>To account id</label><input id="to">
+      <label>Amount (AZN)</label><input id="amt" value="10">
+      <label>Memo</label><input id="memo" value="Thanks!">
+      <button onclick="transfer()">Send</button>
+      <pre id="xferout"></pre>
+    </section>
+
+    <section>
+      <h2>Apply for a loan</h2>
+      <label>Amount (AZN)</label><input id="lamt" value="5000">
+      <label>Purpose</label><input id="lpurpose" value="Home renovation">
+      <button onclick="applyLoan()">Apply</button>
+      <pre id="loanout"></pre>
+    </section>
+
+    <button onclick="logout()" style="background:#a44">Log out</button>
+  </div>
+
+<script>
+const API = "";
+let token = localStorage.getItem("token") || "";
+
+function show(id, data) {
+  const el = document.getElementById(id);
+  el.classList.remove("hidden");
+  el.textContent = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+}
+function authed(headers = {}) {
+  return Object.assign({ "Content-Type": "application/json",
+                         "Authorization": "Bearer " + token }, headers);
+}
+function render() {
+  document.getElementById("app").classList.toggle("hidden", !token);
+  document.getElementById("auth").classList.toggle("hidden", !!token);
+  if (token) loadAccounts();
+}
+async function login() {
+  const r = await fetch(API + "/api/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: u.value, password: p.value }),
+  });
+  const d = await r.json();
+  if (d.token) { token = d.token; localStorage.setItem("token", token); render(); }
+  else show("authout", d);
+}
+async function register() {
+  const r = await fetch(API + "/api/register", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: u.value, password: p.value }),
+  });
+  show("authout", await r.json());
+}
+async function loadAccounts() {
+  const r = await fetch(API + "/api/accounts", { headers: authed() });
+  show("accounts", await r.json());
+}
+async function transfer() {
+  const r = await fetch(API + "/api/transfer", {
+    method: "POST", headers: authed(),
+    body: JSON.stringify({ from_account: from.value, to_account: to.value,
+                           amount: amt.value, memo: memo.value }),
+  });
+  show("xferout", await r.json());
+  loadAccounts();
+}
+async function applyLoan() {
+  const r = await fetch(API + "/api/loans", {
+    method: "POST", headers: authed(),
+    body: JSON.stringify({ amount: lamt.value, purpose: lpurpose.value }),
+  });
+  show("loanout", await r.json());
+}
+function logout() { token = ""; localStorage.removeItem("token"); render(); }
+render();
+</script>
+</body>
+</html>
