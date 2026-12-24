@@ -1,21 +1,20 @@
-"""Application configuration.
-
-NOTE (lab): several values here are intentionally insecure and are part of the
-exercise. See docs/VULNERABILITIES.md.
-"""
+"""Application configuration (fixed branch)."""
 import os
+import secrets
 
 
 class Config:
-    # VULN (V1 - weak JWT secret): short, guessable secret used to sign tokens.
-    # A real app would load a long random secret from the environment/secret store.
-    JWT_SECRET = os.environ.get("JWT_SECRET", "secret123")
+    # FIX (V1): load a strong secret from the environment; fall back to a
+    # random per-process secret instead of a hardcoded guessable one.
+    JWT_SECRET = os.environ.get("JWT_SECRET") or secrets.token_urlsafe(48)
     JWT_ALG = "HS256"
-    JWT_TTL_SECONDS = 3600
+    JWT_TTL_SECONDS = 900  # shorter-lived tokens
 
     SQLALCHEMY_DATABASE_URI = os.environ.get(
         "DATABASE_URL", "sqlite:////tmp/azbank.db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Deliberately no rate-limit / lockout configuration (V6).
+    # FIX (V6): login throttling parameters.
+    LOGIN_MAX_ATTEMPTS = 5
+    LOGIN_WINDOW_SECONDS = 300

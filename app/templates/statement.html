@@ -25,8 +25,8 @@
         <td>{{ t.from_account_id }}</td>
         <td>{{ t.to_account_id }}</td>
         <td>{{ '%.2f'|format(t.amount / 100) }}</td>
-        {# VULN (V8 - stored XSS): memo is rendered without escaping. #}
-        <td>{{ t.memo | safe }}</td>
+        {# FIX (V8): memo is auto-escaped by Jinja (no |safe). #}
+        <td>{{ t.memo }}</td>
       </tr>
     {% else %}
       <tr><td colspan="5" class="muted">No transactions.</td></tr>

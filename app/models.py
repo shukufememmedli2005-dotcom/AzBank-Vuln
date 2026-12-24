@@ -9,8 +9,8 @@ class User(db.Model):
     __tablename__ = "users"
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    # NOTE (lab): passwords are stored as weak unsalted SHA-256 (see auth.py).
-    password_hash = db.Column(db.String(128), nullable=False)
+    # Fixed branch stores a salted werkzeug hash (longer than SHA-256 hex).
+    password_hash = db.Column(db.String(256), nullable=False)
     full_name = db.Column(db.String(120))
     email = db.Column(db.String(120))
     phone = db.Column(db.String(40))
